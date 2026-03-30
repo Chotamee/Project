@@ -3,13 +3,13 @@ const GEMINI_API_KEY = 'YOUR_GEMINI_API_KEY'; // Replace with your actual Gemini
 
 function doGet(e) {
   return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('The Science Lab')
+    .setTitle('Ғылыми Зертхана (The Science Lab)')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setSandboxMode(HtmlService.SandboxMode.IFRAME);
 }
 
 /**
  * Saves data to a specified sheet.
- * data is an array of objects or an array of values.
  */
 function saveToSheet(data, sheetName) {
   const ss = SpreadsheetApp.openById(SHEET_ID);
@@ -19,7 +19,6 @@ function saveToSheet(data, sheetName) {
     sheet = ss.insertSheet(sheetName);
   }
   
-  // Example for array of values logging
   sheet.appendRow(data);
   return { success: true };
 }
@@ -33,8 +32,43 @@ function getFromSheet(sheetName) {
   
   if (!sheet) return [];
   
-  const data = sheet.getDataRange().getValues();
-  return data;
+  return sheet.getDataRange().getValues();
+}
+
+/**
+ * Authenticates a user against the "Users" sheet.
+ * Users sheet should have columns: [Username, Password]
+ */
+function authenticateUser(username, password) {
+  const users = getFromSheet('Users');
+  
+  // Skip the header row if it exists (assuming first row is "Username", "Password")
+  for (let i = 0; i < users.length; i++) {
+    if (users[i][0] === username && users[i][1] === password) {
+      return { success: true, username: username };
+    }
+  }
+  return { success: false, message: "Қате логин немесе құпия сөз (Invalid login or password)." };
+}
+
+/**
+ * Registers a new user to the "Users" sheet.
+ */
+function registerUser(username, password) {
+  if (!username || !password) {
+    return { success: false, message: "Деректерді толтырыңыз (Fill in all fields)." };
+  }
+  
+  const users = getFromSheet('Users');
+  
+  for (let i = 0; i < users.length; i++) {
+    if (users[i][0] === username) {
+      return { success: false, message: "Мұндай қолданушы бар (Username already exists)." };
+    }
+  }
+  
+  saveToSheet([username, password, new Date()], 'Users');
+  return { success: true, message: "Тіркелу сәтті өтті (Registration successful)." };
 }
 
 /**
@@ -62,15 +96,12 @@ function askGemini(prompt) {
     
     if (result.candidates && result.candidates.length > 0) {
       const textResponse = result.candidates[0].content.parts[0].text;
-      
-      // Save history to Sheet automatically
       saveToSheet([new Date(), prompt, textResponse], "QueryHub_Logs");
-      
       return textResponse;
     } else {
-      return "No response from Gemini API.";
+      return "Gemini API-ден жауап жоқ (No response).";
     }
   } catch (error) {
-    return "Error communicating with Gemini: " + error.toString();
+    return "Қате (Error): " + error.toString();
   }
 }
