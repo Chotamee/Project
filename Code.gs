@@ -2,10 +2,16 @@ const SHEET_ID = 'YOUR_GOOGLE_SHEET_ID'; // Replace with your actual Spreadsheet
 const GEMINI_API_KEY = 'YOUR_GEMINI_API_KEY'; // Replace with your actual Gemini API Key
 
 function doGet(e) {
-  return HtmlService.createHtmlOutputFromFile('Index')
+  return HtmlService.createTemplateFromFile('Index')
+    .evaluate()
     .setTitle('Ғылыми Зертхана (The Science Lab)')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setSandboxMode(HtmlService.SandboxMode.IFRAME);
+}
+
+// Function to include external HTML contents (Stylesheet and JavaScript files) into the main HTML file
+function include(filename) {
+  return HtmlService.createHtmlOutputFromFile(filename).getContent();
 }
 
 /**
